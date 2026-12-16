@@ -33,6 +33,10 @@ The optional live check synthesizes a fixed English question, streams it back th
 
 If `Set up live voice` is still shown, restart the server through `op run` and reload. `Live voice ready` means the variable is present, not that the account has been verified. For a failed live check, confirm account access/credits and that the selected model is available. If cards work but device replay does not, install an OS voice for that language. Use localhost, not a LAN address or `file://`.
 
+## Hosted review
+
+Publish the project root as a private Grok Build app. Vite serves the built UI, and `api/[route].js` runs the voice API behind platform sign-in. Use **Apps → App Secrets** to supply a fresh personal `ASSEMBLYAI_API_KEY` for the app; the local `.env` is not deployed. Without the secret, the practice cards still work. All authorized viewers use the same billing account. The request limits are per server instance, not a global spending cap. Keep access private and configure usage alerts.
+
 ## How it works
 
 This is an explicit three-stage pipeline. The managed Voice Agent API is [deprecated](https://www.assemblyai.com/changelog), so this build uses AssemblyAI's [custom voice agent path](https://www.assemblyai.com/docs/voice-agents/assemblyai-stt-3-7-realtime-agent-api). Each stage can be measured or swapped independently in a customer evaluation.
@@ -42,7 +46,7 @@ This is an explicit three-stage pipeline. The managed Voice Agent API is [deprec
 3. **Model the phrase.** The server requests [TTS with word timings](https://www.assemblyai.com/docs/tts/word-boundaries) for the phrase and English cue concurrently, using each language's default voice on `assemblyai-tts-1-1`. It collects one short clip at a time into PCM WAV before playback. This trades some latency for highlighting from the first word. Timings are optional; no alignment means plain text, not guessed timestamps. The browser uses the playback clock, so the highlight stays with slow replay. After a session, Listen/Slow use the browser voice instead.
 4. **Yield the floor.** On a substantive new transcript the browser cancels pending work, pauses audio and clears highlights. “Mhm” alone during a reply is ignored, but a single word like “café” can be practice. “Again” and “slower” reuse the last phrase clip in memory. End stops tracks and sends `Terminate`. A dropped socket requires a fresh session.
 
-**Boundaries:** Local, single-user demo. Server binds to loopback, validates the request origin, limits requests and serves only `dist/`. It does not log audio, keys or transcripts. Live audio goes to AssemblyAI; lesson text goes to its Gateway/model provider and synthesis service. Check provider retention and residency terms before using customer data. Only explicitly saved cards persist in this browser; remove them from Phrasebook. Device voices can use remote synthesis. Don't expose this server publicly: add authentication, per-user quotas, consent and retention controls first.
+**Boundaries:** The local server binds to loopback, validates the request origin, limits requests and serves only `dist/`. The hosted API relies on platform sign-in and rejects cross-site writes. Neither server logs audio, keys or transcripts. Live audio goes to AssemblyAI; lesson text goes to its Gateway/model provider and synthesis service. Check provider retention and residency terms before using customer data. Only explicitly saved cards persist in this browser; remove them from Phrasebook. Device voices can use remote synthesis. Don't expose this server publicly: add authentication, per-user quotas, consent and retention controls first.
 
 ## Verify and evaluate
 
