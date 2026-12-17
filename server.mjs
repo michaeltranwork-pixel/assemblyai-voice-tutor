@@ -3,11 +3,20 @@ import { fileURLToPath } from "node:url";
 import sirv from "sirv";
 import { lesson, speech, InvalidInput } from "./provider.mjs";
 
-// A single-learner, localhost demo. Never serve the repository or .env.
 export function createApp(
   key = process.env.ASSEMBLYAI_API_KEY,
   request = fetch,
 ) {
+  return createServer(createHandler({ key, request }));
+}
+
+// Hosted API routes run behind Grok Build sign-in. Only the local server
+// serves static assets and only it should see a localhost Host header.
+export function createHandler({
+  hosted = false,
+  key = process.env.ASSEMBLYAI_API_KEY,
+  request = fetch,
+} = {}) {
   // API-only tests and the live check do not require a front-end build.
   let assets;
   const limits = new Map([
@@ -16,7 +25,7 @@ export function createApp(
     ["/api/speech", 60],
   ]);
   const issued = new Map();
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader(
@@ -31,26 +40,35 @@ export function createApp(
       res.end(JSON.stringify(data));
     }
     const host = req.headers.host;
-    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host))
+    if (!hosted && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host))
       return json(403, { error: "Local access only." });
-    if (req.url === "/api/status")
-      return json(200, { configured: Boolean(key) });
-    if (!limits.has(req.url)) {
+    const path = req.url.split("?")[0];
+    if (path === "/api/status") return json(200, { configured: Boolean(key) });
+    if (!limits.has(path)) {
+      if (hosted) return json(404, { error: "Unknown route." });
       assets ??= sirv(fileURLToPath(new URL("./dist", import.meta.url)));
       return assets(req, res);
     }
-    if (req.method !== "POST" || req.headers.origin !== `http://${host}`) {
-      return json(403, { error: "Start a session from the local app." });
+    // Hosting rewrites Host to its upstream address, not the browser origin.
+    const site = req.headers["sec-fetch-site"];
+    const origin = req.headers.origin;
+    const allowed = hosted
+      ? site === undefined
+        ? !!origin && origin !== "null"
+        : site === "same-origin" || site === "none"
+      : origin === `http://${host}`;
+    if (req.method !== "POST" || !allowed) {
+      return json(403, { error: "Start a session from Parla." });
     }
     if (!key)
       return json(503, {
-        error: "Set ASSEMBLYAI_API_KEY and restart the server.",
+        error: "Live voice needs an AssemblyAI key. Try a sample phrase.",
       });
     const now = Date.now();
-    const recent = (issued.get(req.url) ?? []).filter((t) => now - t < 60000);
-    if (recent.length >= limits.get(req.url))
+    const recent = (issued.get(path) ?? []).filter((t) => now - t < 60000);
+    if (recent.length >= limits.get(path))
       return json(429, { error: "Too many requests. Try again in a minute." });
-    issued.set(req.url, [...recent, now]);
+    issued.set(path, [...recent, now]);
     const controller = new AbortController();
     res.on("close", () => {
       if (!res.writableEnded) controller.abort();
@@ -69,14 +87,20 @@ export function createApp(
       return response;
     }
     try {
-      if (req.url !== "/api/token") {
+      if (path !== "/api/token") {
         let data = "";
-        req.setEncoding("utf8");
-        for await (const chunk of req) {
-          data += chunk;
-          if (data.length > 16000)
-            return json(413, { error: "Lesson too long." });
+        if (hosted && req.body !== undefined) {
+          data =
+            typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+        } else {
+          req.setEncoding("utf8");
+          for await (const chunk of req) {
+            data += chunk;
+            if (data.length > 16000) break;
+          }
         }
+        if (data.length > 16000)
+          return json(413, { error: "Lesson too long." });
         let input;
         try {
           input = JSON.parse(data);
@@ -84,7 +108,7 @@ export function createApp(
           throw new InvalidInput();
         }
         if (!input || typeof input !== "object") throw new InvalidInput();
-        const run = req.url === "/api/lesson" ? lesson : speech;
+        const run = path === "/api/lesson" ? lesson : speech;
         return json(200, await run(input, post));
       }
       const response = await post("https://token.assemblyai.com/v1/token", {
@@ -104,10 +128,10 @@ export function createApp(
       if (e instanceof InvalidInput)
         return json(400, { error: "Invalid lesson request." });
       return json(502, {
-        error: `AssemblyAI ${req.url.slice(5)} request failed. Check your key, account access and network.`,
+        error: `AssemblyAI ${path.slice(5)} request failed. Check your key, account access and network.`,
       });
     }
-  });
+  };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

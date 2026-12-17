@@ -281,15 +281,18 @@ function howTo() {
 }
 function setup() {
   if (configured) return howTo();
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
   modal(
     "Set up live voice",
     element(
       "p",
-      "Live conversations need an AssemblyAI API key on the local server. Keep the key out of the browser.",
+      "Live conversations need an AssemblyAI API key on the server. Keep the key out of the browser.",
     ),
     element(
       "p",
-      "Follow the README to set ASSEMBLYAI_API_KEY through 1Password, restart the server, then refresh this page.",
+      local
+        ? "Follow the README to set ASSEMBLYAI_API_KEY through 1Password, restart the server, then refresh this page."
+        : "The app owner can add ASSEMBLYAI_API_KEY in Apps → App Secrets. Then refresh this page.",
     ),
     element(
       "p",
