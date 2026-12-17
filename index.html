@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parla — Voice language tutor</title>
+    <link rel="icon" href="/parla.svg" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand"><img src="/parla.svg" width="37" alt="" />Parla</div>
+        <nav>
+          <button id="book" aria-label="Phrasebook">
+            <i data-lucide="bookmark"></i><span>Phrasebook</span>
+          </button>
+          <button id="stats" aria-label="Session stats">
+            <i data-lucide="chart-no-axes-column"></i><span>Session stats</span>
+          </button>
+          <button id="help" aria-label="How it works">
+            <i data-lucide="circle-help"></i>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="hero">
+        <label class="select">
+          <span id="flag"></span><span id="target"></span
+          ><i data-lucide="chevron-down"></i>
+          <select id="language" aria-label="Language to practice"></select>
+        </label>
+        <div id="welcome">
+          <h1 id="greeting"></h1>
+          <p id="prompt"></p>
+          <div class="actions">
+            <button class="primary" id="start">
+              <i data-lucide="mic"></i>Start talking
+            </button>
+            <button id="mode">
+              <i data-lucide="rocket"></i><span>Pitch lab</span>
+            </button>
+          </div>
+        </div>
+        <div id="live" hidden>
+          <h1 id="state" role="status"></h1>
+          <p id="hint">You can interrupt or ask me to slow down.</p>
+          <div class="actions">
+            <button id="end" class="primary">
+              <i data-lucide="phone-off"></i>End session
+            </button>
+            <button id="mute" aria-pressed="false">
+              <i data-lucide="mic-off"></i><span>Mute</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <p id="warning" role="alert" hidden></p>
+      <section id="conversation" hidden>
+        <div class="heading">
+          <h2>Conversation</h2>
+          <button id="clear"><i data-lucide="x"></i>Clear</button>
+        </div>
+        <div id="lesson" hidden></div>
+        <div id="messages" role="log"></div>
+      </section>
+      <section id="examples">
+        <div class="heading">
+          <h2>Try a phrase</h2>
+          <button id="shuffle"><i data-lucide="shuffle"></i>Shuffle</button>
+        </div>
+        <div id="tiles"></div>
+      </section>
+      <footer>
+        <span
+          >Powered by
+          <a
+            href="https://www.assemblyai.com/docs/voice-agents/assemblyai-stt-3-7-realtime-agent-api"
+            target="_blank"
+            rel="noreferrer"
+            >AssemblyAI</a
+          ></span
+        >
+        <button id="setup"></button>
+      </footer>
+    </main>
+    <dialog aria-labelledby="title">
+      <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="title"></h2>
+      <div id="body"></div>
+    </dialog>
+  </body>
+</html>
