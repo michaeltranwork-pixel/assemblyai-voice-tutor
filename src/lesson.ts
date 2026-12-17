@@ -1,42 +1,8 @@
-export const languages = [
-  {
-    name: "Spanish",
-    locale: "es-ES",
-    hello: "¡Hola!",
-    flag: "🇪🇸",
-  },
-  {
-    name: "French",
-    locale: "fr-FR",
-    hello: "Bonjour!",
-    flag: "🇫🇷",
-  },
-  {
-    name: "Italian",
-    locale: "it-IT",
-    hello: "Ciao!",
-    flag: "🇮🇹",
-  },
-  {
-    name: "German",
-    locale: "de-DE",
-    hello: "Hallo!",
-    flag: "🇩🇪",
-  },
-  {
-    name: "Portuguese",
-    locale: "pt-BR",
-    hello: "Olá!",
-    flag: "🇧🇷",
-  },
-];
+import { languages, readCard } from "./cards.mjs";
+
+export { languages, readCard };
 export type Language = (typeof languages)[number];
-export type Card = {
-  phrase: string;
-  meaning: string;
-  tip: string;
-  locale: string;
-};
+export type Card = NonNullable<ReturnType<typeof readCard>>;
 
 export const topics = [
   ["At a café", "A coffee with milk, please."],
@@ -119,35 +85,6 @@ const examples: Record<string, string[][]> = {
 export function example(language: Language, index: number): Card {
   const [phrase, tip] = examples[language.locale][index];
   return { phrase, meaning: topics[index][1], tip, locale: language.locale };
-}
-
-export const fields = {
-  phrase: {
-    type: "string",
-    description:
-      "The natural target phrase in standard spelling, under 160 characters.",
-  },
-  meaning: {
-    type: "string",
-    description: "Plain English meaning, under 160 characters.",
-  },
-  tip: {
-    type: "string",
-    description:
-      "One practical sound, stress or register tip in English, under 200 characters.",
-  },
-};
-
-export function readCard(value: unknown, locale: string): Card | null {
-  if (!value || typeof value !== "object") return null;
-  const record = value as Record<string, unknown>;
-  for (const key of Object.keys(fields)) {
-    const text = record[key];
-    if (typeof text !== "string" || !text.trim() || text.length > 240)
-      return null;
-  }
-  const { phrase, meaning, tip } = record as Record<string, string>;
-  return { phrase, meaning, tip, locale };
 }
 
 export function isFiller(text: string) {

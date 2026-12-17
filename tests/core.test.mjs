@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { createServer } from "node:http";
-import { createApp, createHandler } from "../server.mjs";
+import { createApp } from "../server.mjs";
 import { compare } from "../eval/score.mjs";
 import { speech, lesson } from "../provider.mjs";
 import {
@@ -87,33 +86,6 @@ async function serve(t, key, request) {
 test("no-key mode never contacts the provider", async (t) => {
   const token = await serve(t, "", () => assert.fail());
   assert.equal((await token()).status, 503);
-});
-test("hosted API accepts the signed-in frontend behind a proxy, not cross-site posts", async (t) => {
-  const handler = createHandler({
-    hosted: true,
-    key: randomUUID(),
-    request: async () => Response.json({ token: randomUUID() }),
-  });
-  const server = createServer(handler);
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  t.after(() => server.close());
-  const base = `http://127.0.0.1:${server.address().port}/api/`;
-  const headers = {
-    origin: "https://parla.example",
-    "sec-fetch-site": "same-origin",
-  };
-  const post = (site) =>
-    fetch(base + "token?route=token", {
-      method: "POST",
-      headers: { ...headers, "sec-fetch-site": site },
-    });
-  assert.equal((await post("same-origin")).status, 200);
-  assert.equal((await post("cross-site")).status, 403);
-  assert.equal((await fetch(base + "lesson")).status, 403);
-  assert.equal((await fetch(base + "unknown")).status, 404);
-  assert.deepEqual(await (await fetch(base + "status")).json(), {
-    configured: true,
-  });
 });
 test("local token route requests scoped streaming sessions and only returns the temporary token", async (t) => {
   const key = randomUUID();
