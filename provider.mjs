@@ -1,4 +1,4 @@
-import { fields, readCard, languages } from "./src/lesson.ts";
+import { fields, readCard, languages } from "./src/cards.mjs";
 
 const target = (locale) => languages.find((l) => l.locale === locale)?.name;
 export class InvalidInput extends Error {}
